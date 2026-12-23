@@ -65,8 +65,20 @@
             <Setter Property="CanUserSortColumns" Value="True"/>
             <Setter Property="SelectionMode" Value="Extended"/>
             <Setter Property="SelectionUnit" Value="FullRow"/>
-            <Setter Property="RowHeight" Value="32"/>
+            <Setter Property="RowHeight" Value="36"/>
             <Setter Property="FontSize" Value="12.5"/>
+        </Style>
+
+        <Style TargetType="DataGridRow">
+            <Setter Property="Background" Value="Transparent"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#1E293B"/>
+                </Trigger>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#1E3A5F"/>
+                </Trigger>
+            </Style.Triggers>
         </Style>
 
         <Style TargetType="DataGridColumnHeader">
@@ -212,10 +224,10 @@
                             </Grid.ColumnDefinitions>
 
                             <Grid Grid.Column="0">
-                                <TextBox x:Name="TxtSearch" Style="{StaticResource DarkTextBox}" Height="34"
+                                <TextBox x:Name="TxtSearch" Style="{StaticResource DarkTextBox}" Height="34" Padding="10,6,30,6"
                                          TextChanged="TxtSearch_TextChanged"/>
                                 <TextBlock x:Name="TxtSearchPlaceholder" Text="Search..." IsHitTestVisible="False"
-                                           Foreground="#64748B" VerticalAlignment="Center" Margin="10,0,0,0" FontSize="12.5">
+                                           Foreground="#64748B" VerticalAlignment="Center" Margin="12,0,0,0" FontSize="12.5">
                                     <TextBlock.Style>
                                         <Style TargetType="TextBlock">
                                             <Setter Property="Visibility" Value="Collapsed"/>
@@ -227,6 +239,20 @@
                                         </Style>
                                     </TextBlock.Style>
                                 </TextBlock>
+                                <Button Content="✕" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,6,0"
+                                        Padding="6,2" FontSize="11" Background="Transparent" BorderThickness="0"
+                                        Foreground="#94A3B8" Cursor="Hand" Click="BtnClearSearch_Click">
+                                    <Button.Style>
+                                        <Style TargetType="Button">
+                                            <Setter Property="Visibility" Value="Visible"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=TxtSearch}" Value="">
+                                                    <Setter Property="Visibility" Value="Collapsed"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
                             </Grid>
 
                             <ComboBox x:Name="CmbFolderFilter" Grid.Column="2" Style="{StaticResource DarkComboBox}"

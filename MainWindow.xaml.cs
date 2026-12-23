@@ -453,6 +453,12 @@ public partial class MainWindow : Window
 
     private void TxtSearch_TextChanged(object sender, TextChangedEventArgs e) => ApplyQuarantineFilter();
 
+    private void BtnClearSearch_Click(object sender, RoutedEventArgs e)
+    {
+        TxtSearch.Text = "";
+        TxtSearch.Focus();
+    }
+
     private void CmbFolderFilter_SelectionChanged(object sender, SelectionChangedEventArgs e)
     {
         if (!_suppressFilterEvents)
