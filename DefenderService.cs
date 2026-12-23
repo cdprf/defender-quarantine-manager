@@ -265,6 +265,26 @@ public class DefenderService
         };
     }
 
+    /// <summary>
+    /// Extracts a quarantined item into a staging folder without removing it from quarantine.
+    /// </summary>
+    public async Task<OperationResult> ExtractQuarantinedToStagingAsync(QuarantineItem item, string stagingDir, CancellationToken ct = default)
+    {
+        Directory.CreateDirectory(stagingDir);
+        var (code, output) = await RunProcessAsync(
+            MpCmdRunPath,
+            $"-Restore -FilePath \"{item.FullPath}\" -Path \"{stagingDir}\"",
+            ct);
+
+        bool ok = code == 0 && Directory.GetFiles(stagingDir, "*", SearchOption.AllDirectories).Length > 0;
+        return new OperationResult
+        {
+            Success = ok,
+            Message = ok ? "OK" : FirstLine(output),
+            RawOutput = output
+        };
+    }
+
     public async Task<OperationResult> RestoreAndMoveItemAsync(
         QuarantineItem item,
         string destinationFolder,

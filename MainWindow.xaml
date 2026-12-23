@@ -8,7 +8,9 @@
         Background="{StaticResource BgDark}"
         Foreground="{StaticResource TextPrimary}"
         KeyDown="Window_KeyDown"
-        Closing="Window_Closing">
+        StateChanged="Window_StateChanged"
+        Closing="Window_Closing"
+        Closed="Window_Closed">
 
     <Window.Resources>
         <Style TargetType="TabControl">
@@ -137,6 +139,9 @@
                     <Border Background="{StaticResource BgCard}" CornerRadius="8" Padding="10,5" Margin="0,0,10,0" VerticalAlignment="Center">
                         <TextBlock x:Name="TxtStats" Text="" FontSize="12.5" Foreground="#E2E8F0"/>
                     </Border>
+                    <Button x:Name="BtnSettings" Content="⚙ Settings" Style="{StaticResource ModernButton}"
+                            Background="{StaticResource BgCard}" Margin="0,0,8,0" Padding="10,7"
+                            Click="BtnSettings_Click"/>
                     <Button x:Name="BtnLang" Content="🌐 EN" Style="{StaticResource ModernButton}"
                             Background="{StaticResource BgCard}" Margin="0,0,8,0" Padding="10,7"
                             Click="BtnLang_Click"/>
@@ -255,6 +260,8 @@
                                     <MenuItem x:Name="CtxOpenFolder" Click="CtxOpenFolder_Click"/>
                                     <MenuItem x:Name="CtxCopyPath" Click="CtxCopyPath_Click"/>
                                     <MenuItem x:Name="CtxExcludeSingleDir" Click="CtxExcludeSingleDir_Click"/>
+                                    <Separator/>
+                                    <MenuItem x:Name="CtxVirusTotal" Click="CtxVirusTotal_Click"/>
                                 </ContextMenu>
                             </DataGrid.ContextMenu>
                             <DataGrid.Columns>
@@ -319,6 +326,10 @@
                                     <Button x:Name="BtnAddExclusion" Style="{StaticResource ModernButton}"
                                             Background="{StaticResource AccentPurple}"
                                             Margin="0,0,8,0" Click="BtnAddExclusion_Click"/>
+
+                                    <Button x:Name="BtnVirusTotal" Style="{StaticResource ModernButton}"
+                                            Background="#0E7490"
+                                            Margin="0,0,8,0" Click="BtnVirusTotal_Click"/>
 
                                     <Button x:Name="BtnDelete" Style="{StaticResource ModernButton}"
                                             Background="{StaticResource AccentRed}"

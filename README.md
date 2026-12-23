@@ -28,6 +28,14 @@ Built around official Microsoft Defender interfaces (`MpCmdRun.exe` and `Get-MpP
 - **Quick Timed Pause (`5 min` / `10 min` / `30 min`)**: Uses Microsoft's official `Set-MpPreference -DisableRealtimeMonitoring` cmdlet with a live countdown and automatic re-enabling when the timer expires (plus a `Resume Now` button and a safety prompt if closing while paused).
 - **Tamper Protection Aware**: Strictly respects Windows Tamper Protection (never attempts to bypass it). If Tamper Protection is ON, explains why Windows blocks programmatic toggling and provides a one-click button to open **Windows Security → Virus & threat protection settings**.
 
+### VirusTotal Integration
+- **Instant SHA-256 Lookup (No API Key Needed)**: Safely extracts quarantined files into a temporary isolated staging directory, computes SHA-256, immediately cleans up the temporary copy (leaving the original file safely in quarantine), and opens the VirusTotal report in your browser.
+- **Optional VirusTotal API v3 Support**: Configure your free personal API key in **⚙ Settings** to see live AV detection ratios in-app and automatically upload unknown files (including files > 32 MB via `upload_url`) for analysis.
+
+### Auto-Start & System Tray
+- **Start with Windows**: Toggle in **⚙ Settings** to launch automatically at logon (minimized to tray) via an elevated Windows Scheduled Task (`DefenderQuarantineManager-AutoStart`) so UAC never blocks startup.
+- **System Tray Mode**: Minimizing or closing hides the app cleanly to the System Tray with a shield icon, live tooltip, double-click restore, and a right-click tray menu (Open, Refresh, Pause 5/10/30 min, Resume, Exit). Supports `--minimized` CLI argument and single-instance detection.
+
 ### Bilingual UI (EN / TR)
 - Automatically detects the Windows UI language on first launch (English for international systems, Turkish for Turkish Windows).
 - Includes an instant **EN ↔ TR** switcher in the top header bar (preference saved to `%APPDATA%\DefenderQuarantineManager\settings.json`).
@@ -36,7 +44,7 @@ Built around official Microsoft Defender interfaces (`MpCmdRun.exe` and `Get-MpP
 
 Download the latest release from [GitHub Releases](https://github.com/cdprf/defender-quarantine-manager/releases):
 
-- **Recommended — Windows Installer (`DefenderQuarantineManager-Setup-v1.1.0.exe`)**:
+- **Recommended — Windows Installer (`DefenderQuarantineManager-Setup-v1.2.0.exe`)**:
   - **Zero prerequisites** (self-contained — no .NET runtime installation required).
   - Installs to `Program Files`, creates Start Menu & Desktop shortcuts, and registers a standard Windows uninstaller.
   - Supports both **English** and **Turkish** setup languages.

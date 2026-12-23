@@ -1,15 +1,9 @@
 using System.Globalization;
-using System.IO;
-using System.Text.Json;
 
 namespace DefenderQuarantineManager;
 
 public static class Loc
 {
-    private static readonly string SettingsDir =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData), "DefenderQuarantineManager");
-    private static readonly string SettingsPath = Path.Combine(SettingsDir, "settings.json");
-
     public static string CurrentLanguage { get; private set; } = "en";
     public static event Action? LanguageChanged;
 
@@ -21,7 +15,53 @@ public static class Loc
         ["BadgeAdmin"] = "Administrator",
         ["BadgeStandard"] = "Standard User",
         ["BtnRefresh"] = "↻ Refresh (F5)",
+        ["BtnSettings"] = "⚙ Settings",
+        ["BtnSettingsTip"] = "Startup, System Tray, and VirusTotal API settings",
         ["LangToggleTip"] = "Switch interface language (English / Türkçe)",
+        ["MsgAlreadyRunning"] = "Defender Quarantine Manager is already running (check the System Tray near the clock).",
+
+        // Settings dialog & Auto-Start & System Tray
+        ["SettingsTitle"] = "Settings",
+        ["SettingsSecGeneral"] = "Startup & System Tray",
+        ["SettingsAutoStart"] = "Start automatically with Windows (minimized to System Tray)",
+        ["SettingsMinimizeToTray"] = "Minimize / close to System Tray instead of exiting",
+        ["SettingsAutoStartNote"] = "Auto-start uses a Windows Scheduled Task with Administrator privileges so UAC does not block logon startup.",
+        ["SettingsSecVt"] = "VirusTotal Integration (Optional API Key)",
+        ["SettingsGetApiKey"] = "Get Free API Key",
+        ["SettingsVtHint"] = "Without an API key, SHA-256 hash reports open directly in your browser. Add a free personal API key to check detection ratios in-app and upload unknown files directly to VirusTotal.",
+        ["BtnSave"] = "Save",
+        ["LogAutoStartEnabled"] = "Windows auto-start enabled (Task Scheduler: DefenderQuarantineManager-AutoStart).",
+        ["LogAutoStartDisabled"] = "Windows auto-start disabled.",
+        ["LogAutoStartFailed"] = "Failed to update Windows auto-start: {0}",
+        ["LogSettingsSaved"] = "Settings saved.",
+
+        ["TrayOpen"] = "Open Defender Quarantine Manager",
+        ["TrayRefresh"] = "Refresh Quarantine List",
+        ["TrayPause5"] = "Pause Real-Time Protection (5 min)",
+        ["TrayPause10"] = "Pause Real-Time Protection (10 min)",
+        ["TrayPause30"] = "Pause Real-Time Protection (30 min)",
+        ["TrayResume"] = "Resume Real-Time Protection Now",
+        ["TrayExit"] = "Exit",
+        ["TrayBalloonTitle"] = "Defender Quarantine Manager",
+        ["TrayBalloonText"] = "Running in the System Tray. Double-click the shield icon to restore, or right-click to exit.",
+
+        // VirusTotal
+        ["BtnVirusTotal"] = "🔍 VirusTotal",
+        ["BtnVirusTotalTip"] = "Check SHA-256 hash or upload selected quarantined file(s) to VirusTotal (keeps files safely in quarantine)",
+        ["CtxVirusTotal"] = "Check / Submit on VirusTotal",
+        ["MsgSelectForVt"] = "Please select at least one quarantined item to check on VirusTotal.",
+        ["MsgVtManyWarn"] = "You selected {0} items. Checking many files will open multiple browser tabs (or consume VirusTotal API quota).\n\nContinue?",
+        ["MsgVtUploadPrompt"] = "VirusTotal API key is configured.\n\nIf a selected file has not been scanned on VirusTotal before, upload it automatically?\n\n• Yes = Check hash & upload unknown files\n• No = Check SHA-256 hash only",
+        ["TitleVirusTotal"] = "VirusTotal Check",
+        ["StatusVtChecking"] = "Checking on VirusTotal ({0}/{1}): {2}",
+        ["StatusVtDone"] = "VirusTotal completed: {0} checked, {1} failed.",
+        ["VtExtractFail"] = "VT extract failed ({0}): {1}",
+        ["VtHashOnlyResult"] = "VT SHA-256 opened ({0}): {1}",
+        ["VtLookupFound"] = "VT Result ({0}): {1} malicious, {2} suspicious / {3} engines (sha256: {4}...)",
+        ["VtNotFoundNoUpload"] = "VT: Not found for {0} (sha256: {1}...) — upload skipped.",
+        ["VtUploadedOk"] = "VT Uploaded ({0}): Submitted for analysis (sha256: {1}...)",
+        ["VtUploadFail"] = "VT Upload failed ({0}): {1}",
+        ["VtApiError"] = "VT API error ({0}): {1}",
 
         // Real-Time Protection Timed Pause bar
         ["RtpLabel"] = "Real-Time Protection:",
@@ -238,7 +278,53 @@ public static class Loc
         ["BadgeAdmin"] = "Yönetici",
         ["BadgeStandard"] = "Standart Kullanıcı",
         ["BtnRefresh"] = "↻ Yenile (F5)",
+        ["BtnSettings"] = "⚙ Ayarlar",
+        ["BtnSettingsTip"] = "Otomatik başlatma, Sistem Tepsisi ve VirusTotal API ayarları",
         ["LangToggleTip"] = "Arayüz dilini değiştir (English / Türkçe)",
+        ["MsgAlreadyRunning"] = "Defender Karantina Yöneticisi zaten çalışıyor (saatin yanındaki sistem tepsisini kontrol edin).",
+
+        // Settings dialog & Auto-Start & System Tray
+        ["SettingsTitle"] = "Ayarlar",
+        ["SettingsSecGeneral"] = "Başlangıç ve Sistem Tepsisi",
+        ["SettingsAutoStart"] = "Windows ile otomatik başlat (sistem tepsisinde küçültülmüş)",
+        ["SettingsMinimizeToTray"] = "Küçültüldüğünde veya kapatıldığında sistem tepsisine gizle",
+        ["SettingsAutoStartNote"] = "Otomatik başlatma, oturum açılışında UAC engeline takılmaması için Yönetici yetkili bir Windows Zamanlanmış Görevi kullanır.",
+        ["SettingsSecVt"] = "VirusTotal Entegrasyonu (İsteğe Bağlı API Anahtarı)",
+        ["SettingsGetApiKey"] = "Ücretsiz API Anahtarı Al",
+        ["SettingsVtHint"] = "API anahtarı olmadan da SHA-256 özeti ile VirusTotal raporu doğrudan tarayıcıda açılır. Ücretsiz API anahtarı eklerseniz algılama oranları uygulamada görünür ve bilinmeyen dosyalar doğrudan VirusTotal'e yüklenip taranabilir.",
+        ["BtnSave"] = "Kaydet",
+        ["LogAutoStartEnabled"] = "Windows ile otomatik başlatma etkinleştirildi (Görev: DefenderQuarantineManager-AutoStart).",
+        ["LogAutoStartDisabled"] = "Windows ile otomatik başlatma kapatıldı.",
+        ["LogAutoStartFailed"] = "Otomatik başlatma güncellenemedi: {0}",
+        ["LogSettingsSaved"] = "Ayarlar kaydedildi.",
+
+        ["TrayOpen"] = "Defender Karantina Yöneticisini Aç",
+        ["TrayRefresh"] = "Karantina Listesini Yenile",
+        ["TrayPause5"] = "Gerçek Zamanlı Korumayı Duraklat (5 dk)",
+        ["TrayPause10"] = "Gerçek Zamanlı Korumayı Duraklat (10 dk)",
+        ["TrayPause30"] = "Gerçek Zamanlı Korumayı Duraklat (30 dk)",
+        ["TrayResume"] = "Korumayı Şimdi Aç",
+        ["TrayExit"] = "Çıkış",
+        ["TrayBalloonTitle"] = "Defender Karantina Yöneticisi",
+        ["TrayBalloonText"] = "Sistem tepsisinde çalışıyor. Açmak için kalkan simgesine çift tıklayın, çıkmak için sağ tıklayın.",
+
+        // VirusTotal
+        ["BtnVirusTotal"] = "🔍 VirusTotal",
+        ["BtnVirusTotalTip"] = "Seçili karantina dosyasını SHA-256 ile VirusTotal'de sorgula veya yükle (dosya karantinada güvenle kalır)",
+        ["CtxVirusTotal"] = "VirusTotal'de Kontrol Et / Gönder",
+        ["MsgSelectForVt"] = "VirusTotal'de kontrol etmek için en az bir karantina öğesi seçin.",
+        ["MsgVtManyWarn"] = "{0} öğe seçtiniz. Çok sayıda dosya için birden fazla tarayıcı sekmesi açılabilir (veya VirusTotal API kotası harcanabilir).\n\nDevam edilsin mi?",
+        ["MsgVtUploadPrompt"] = "VirusTotal API anahtarı tanımlı.\n\nSeçili dosya VirusTotal'de daha önce taranmamışsa otomatik yüklensin mi?\n\n• Evet = Hash sorgula ve bilinmeyenleri yükle\n• Hayır = Sadece SHA-256 hash sorgula",
+        ["TitleVirusTotal"] = "VirusTotal Kontrolü",
+        ["StatusVtChecking"] = "VirusTotal kontrol ediliyor ({0}/{1}): {2}",
+        ["StatusVtDone"] = "VirusTotal tamamlandı: {0} başarılı, {1} hatalı.",
+        ["VtExtractFail"] = "VT için çıkarma başarısız ({0}): {1}",
+        ["VtHashOnlyResult"] = "VT SHA-256 açıldı ({0}): {1}",
+        ["VtLookupFound"] = "VT Sonucu ({0}): {1} zararlı, {2} şüpheli / {3} motor (sha256: {4}...)",
+        ["VtNotFoundNoUpload"] = "VT: {0} için kayıt bulunamadı (sha256: {1}...) — yükleme atlandı.",
+        ["VtUploadedOk"] = "VT Yüklendi ({0}): Analiz için gönderildi (sha256: {1}...)",
+        ["VtUploadFail"] = "VT Yükleme hatası ({0}): {1}",
+        ["VtApiError"] = "VT API hatası ({0}): {1}",
 
         // Real-Time Protection Timed Pause bar
         ["RtpLabel"] = "Gerçek Zamanlı Koruma:",
@@ -449,7 +535,7 @@ public static class Loc
 
     public static void Initialize()
     {
-        var saved = LoadSavedLanguage();
+        var saved = AppSettings.Current.Language?.ToLowerInvariant();
         if (saved is "en" or "tr")
         {
             CurrentLanguage = saved;
@@ -468,7 +554,8 @@ public static class Loc
             return;
 
         CurrentLanguage = normalized;
-        SaveLanguage(normalized);
+        AppSettings.Current.Language = normalized;
+        AppSettings.Save();
         LanguageChanged?.Invoke();
     }
 
@@ -485,29 +572,4 @@ public static class Loc
     }
 
     public static string F(string key, params object[] args) => string.Format(T(key), args);
-
-    private static string? LoadSavedLanguage()
-    {
-        try
-        {
-            if (!File.Exists(SettingsPath)) return null;
-            var json = File.ReadAllText(SettingsPath);
-            using var doc = JsonDocument.Parse(json);
-            if (doc.RootElement.TryGetProperty("language", out var prop))
-                return prop.GetString()?.ToLowerInvariant();
-        }
-        catch { }
-        return null;
-    }
-
-    private static void SaveLanguage(string lang)
-    {
-        try
-        {
-            Directory.CreateDirectory(SettingsDir);
-            var json = JsonSerializer.Serialize(new { language = lang });
-            File.WriteAllText(SettingsPath, json);
-        }
-        catch { }
-    }
 }

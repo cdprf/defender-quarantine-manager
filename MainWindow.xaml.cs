@@ -12,6 +12,7 @@ namespace DefenderQuarantineManager;
 public partial class MainWindow : Window
 {
     private readonly DefenderService _defender = new();
+    private readonly VirusTotalService _virusTotal;
     private List<QuarantineItem> _allItems = new();
     private List<ExclusionEntry> _allExclusions = new();
     private readonly ObservableCollection<QuarantineItem> _filteredItems = new();
@@ -24,9 +25,21 @@ public partial class MainWindow : Window
     private readonly DispatcherTimer _pauseTimer = new() { Interval = TimeSpan.FromSeconds(1) };
     private DateTime? _pauseResumeAt;
     private bool _closingConfirmed;
+    private bool _forceExit;
+    private bool _trayBalloonShown;
+
+    private System.Windows.Forms.NotifyIcon? _trayIcon;
+    private System.Windows.Forms.ToolStripMenuItem? _trayOpenItem;
+    private System.Windows.Forms.ToolStripMenuItem? _trayRefreshItem;
+    private System.Windows.Forms.ToolStripMenuItem? _trayPause5Item;
+    private System.Windows.Forms.ToolStripMenuItem? _trayPause10Item;
+    private System.Windows.Forms.ToolStripMenuItem? _trayPause30Item;
+    private System.Windows.Forms.ToolStripMenuItem? _trayResumeItem;
+    private System.Windows.Forms.ToolStripMenuItem? _trayExitItem;
 
     public MainWindow()
     {
+        _virusTotal = new VirusTotalService(_defender);
         InitializeComponent();
         _isInitialized = true;
         _isAdmin = DefenderService.IsAdministrator();
@@ -40,11 +53,24 @@ public partial class MainWindow : Window
             TxtAdminBadge.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(254, 202, 202));
         }
 
+        InitTrayIcon();
+
         _pauseTimer.Tick += PauseTimer_Tick;
         Loc.LanguageChanged += () => Dispatcher.Invoke(ApplyLanguage);
         ApplyLanguage();
 
-        Loaded += async (_, _) => await RefreshAllAsync();
+        if (App.StartMinimized)
+        {
+            ShowInTaskbar = false;
+            WindowState = WindowState.Minimized;
+        }
+
+        Loaded += async (_, _) =>
+        {
+            if (App.StartMinimized)
+                Hide();
+            await RefreshAllAsync();
+        };
     }
 
     private void ApplyLanguage()
@@ -55,6 +81,8 @@ public partial class MainWindow : Window
         TxtHeaderTitle.Text = Loc.T("HeaderTitle");
         TxtSubtitle.Text = Loc.T("HeaderSubtitle");
         TxtAdminBadge.Text = _isAdmin ? Loc.T("BadgeAdmin") : Loc.T("BadgeStandard");
+        BtnSettings.Content = Loc.T("BtnSettings");
+        BtnSettings.ToolTip = Loc.T("BtnSettingsTip");
         BtnLang.Content = Loc.CurrentLanguage == "tr" ? "🌐 TR → EN" : "🌐 EN → TR";
         BtnLang.ToolTip = Loc.T("LangToggleTip");
         BtnRefresh.Content = Loc.T("BtnRefresh");
@@ -99,12 +127,15 @@ public partial class MainWindow : Window
         CtxOpenFolder.Header = Loc.T("CtxOpenFolder");
         CtxCopyPath.Header = Loc.T("CtxCopyPath");
         CtxExcludeSingleDir.Header = Loc.T("CtxExcludeSingleDir");
+        CtxVirusTotal.Header = Loc.T("CtxVirusTotal");
 
         ChkAutoExclude.Content = Loc.T("ChkAutoExclude");
         ChkPurgeOnMove.Content = Loc.T("ChkPurgeOnMove");
         BtnRestore.Content = Loc.T("BtnRestore");
         BtnRestoreMove.Content = Loc.T("BtnRestoreMove");
         BtnAddExclusion.Content = Loc.T("BtnAddExclusion");
+        BtnVirusTotal.Content = Loc.T("BtnVirusTotal");
+        BtnVirusTotal.ToolTip = Loc.T("BtnVirusTotalTip");
         BtnDelete.Content = Loc.T("BtnDelete");
 
         // Exclusions tab
@@ -158,6 +189,7 @@ public partial class MainWindow : Window
 
         PopulateFolderFilter();
         UpdateStats();
+        UpdateTrayLocalization();
     }
 
     private void BtnLang_Click(object sender, RoutedEventArgs e) => Loc.ToggleLanguage();
@@ -178,6 +210,7 @@ public partial class MainWindow : Window
         BtnRestore.IsEnabled = !busy;
         BtnRestoreMove.IsEnabled = !busy;
         BtnAddExclusion.IsEnabled = !busy;
+        BtnVirusTotal.IsEnabled = !busy;
         BtnDelete.IsEnabled = !busy;
         BtnExclAddFolder.IsEnabled = !busy;
         BtnExclAddFile.IsEnabled = !busy;
@@ -916,6 +949,15 @@ public partial class MainWindow : Window
         }
 
         BtnResumeNow.IsEnabled = !_isBusy && (_pauseResumeAt.HasValue || _protectionStatus.RealTimeProtectionEnabled == false);
+        if (_trayResumeItem != null)
+            _trayResumeItem.Enabled = BtnResumeNow.IsEnabled;
+
+        if (_trayIcon != null)
+        {
+            var tip = $"{Loc.T("AppTitle")} - {TxtRtpStatus.Text}";
+            if (tip.Length > 63) tip = tip[..63];
+            _trayIcon.Text = tip;
+        }
     }
 
     private async void BtnPause5_Click(object sender, RoutedEventArgs e) => await PauseRealtimeAsync(5);
@@ -1041,6 +1083,13 @@ public partial class MainWindow : Window
 
     private async void Window_Closing(object sender, CancelEventArgs e)
     {
+        if (!_forceExit && AppSettings.Current.MinimizeToTray)
+        {
+            e.Cancel = true;
+            HideToTray();
+            return;
+        }
+
         if (_closingConfirmed || !_pauseResumeAt.HasValue)
             return;
 
@@ -1057,6 +1106,7 @@ public partial class MainWindow : Window
         if (answer == MessageBoxResult.Cancel)
         {
             e.Cancel = true;
+            _forceExit = false;
             return;
         }
 
@@ -1070,6 +1120,200 @@ public partial class MainWindow : Window
         else
         {
             _closingConfirmed = true;
+        }
+    }
+
+    private void Window_Closed(object? sender, EventArgs e)
+    {
+        if (_trayIcon != null)
+        {
+            _trayIcon.Visible = false;
+            _trayIcon.Dispose();
+            _trayIcon = null;
+        }
+    }
+
+    private void Window_StateChanged(object? sender, EventArgs e)
+    {
+        if (WindowState == WindowState.Minimized && AppSettings.Current.MinimizeToTray)
+            HideToTray();
+    }
+
+    // --- SYSTEM TRAY ---
+
+    private void InitTrayIcon()
+    {
+        var menu = new System.Windows.Forms.ContextMenuStrip();
+        _trayOpenItem = new System.Windows.Forms.ToolStripMenuItem();
+        _trayOpenItem.Font = new System.Drawing.Font(_trayOpenItem.Font, System.Drawing.FontStyle.Bold);
+        _trayOpenItem.Click += (_, _) => Dispatcher.Invoke(RestoreFromTray);
+
+        _trayRefreshItem = new System.Windows.Forms.ToolStripMenuItem();
+        _trayRefreshItem.Click += async (_, _) => await Dispatcher.InvokeAsync(async () => await RefreshAllAsync());
+
+        _trayPause5Item = new System.Windows.Forms.ToolStripMenuItem();
+        _trayPause5Item.Click += async (_, _) => await Dispatcher.InvokeAsync(async () => await PauseRealtimeAsync(5));
+
+        _trayPause10Item = new System.Windows.Forms.ToolStripMenuItem();
+        _trayPause10Item.Click += async (_, _) => await Dispatcher.InvokeAsync(async () => await PauseRealtimeAsync(10));
+
+        _trayPause30Item = new System.Windows.Forms.ToolStripMenuItem();
+        _trayPause30Item.Click += async (_, _) => await Dispatcher.InvokeAsync(async () => await PauseRealtimeAsync(30));
+
+        _trayResumeItem = new System.Windows.Forms.ToolStripMenuItem();
+        _trayResumeItem.Click += async (_, _) => await Dispatcher.InvokeAsync(async () => await ResumeRealtimeAsync(autoExpired: false));
+
+        _trayExitItem = new System.Windows.Forms.ToolStripMenuItem();
+        _trayExitItem.Click += (_, _) => Dispatcher.Invoke(() =>
+        {
+            _forceExit = true;
+            Close();
+        });
+
+        menu.Items.Add(_trayOpenItem);
+        menu.Items.Add(_trayRefreshItem);
+        menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
+        menu.Items.Add(_trayPause5Item);
+        menu.Items.Add(_trayPause10Item);
+        menu.Items.Add(_trayPause30Item);
+        menu.Items.Add(_trayResumeItem);
+        menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
+        menu.Items.Add(_trayExitItem);
+
+        _trayIcon = new System.Windows.Forms.NotifyIcon
+        {
+            Icon = System.Drawing.SystemIcons.Shield,
+            Visible = true,
+            Text = "Defender Quarantine Manager",
+            ContextMenuStrip = menu
+        };
+        _trayIcon.DoubleClick += (_, _) => Dispatcher.Invoke(RestoreFromTray);
+    }
+
+    private void UpdateTrayLocalization()
+    {
+        if (_trayOpenItem == null) return;
+        _trayOpenItem.Text = Loc.T("TrayOpen");
+        _trayRefreshItem!.Text = Loc.T("TrayRefresh");
+        _trayPause5Item!.Text = Loc.T("TrayPause5");
+        _trayPause10Item!.Text = Loc.T("TrayPause10");
+        _trayPause30Item!.Text = Loc.T("TrayPause30");
+        _trayResumeItem!.Text = Loc.T("TrayResume");
+        _trayExitItem!.Text = Loc.T("TrayExit");
+    }
+
+    private void HideToTray()
+    {
+        ShowInTaskbar = false;
+        Hide();
+        if (!_trayBalloonShown && _trayIcon != null)
+        {
+            _trayBalloonShown = true;
+            _trayIcon.ShowBalloonTip(2500, Loc.T("TrayBalloonTitle"), Loc.T("TrayBalloonText"),
+                System.Windows.Forms.ToolTipIcon.Info);
+        }
+    }
+
+    private void RestoreFromTray()
+    {
+        ShowInTaskbar = true;
+        Show();
+        WindowState = WindowState.Normal;
+        Activate();
+    }
+
+    // --- SETTINGS (AUTO-START, TRAY, VIRUSTOTAL API) ---
+
+    private async void BtnSettings_Click(object sender, RoutedEventArgs e)
+    {
+        bool currentAutoStart = await StartupService.IsAutoStartEnabledAsync();
+        var dlg = new SettingsDialog(currentAutoStart) { Owner = this };
+        if (dlg.ShowDialog() == true)
+        {
+            if (dlg.AutoStartRequested != dlg.AutoStartInitial)
+            {
+                var res = await StartupService.SetAutoStartAsync(dlg.AutoStartRequested);
+                Log(res.Message);
+                if (!res.Success)
+                {
+                    System.Windows.MessageBox.Show(res.Message, Loc.T("TitleError"),
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
+            Log(Loc.T("LogSettingsSaved"));
+        }
+    }
+
+    // --- VIRUSTOTAL ---
+
+    private async void BtnVirusTotal_Click(object sender, RoutedEventArgs e)
+    {
+        await RunVirusTotalAsync(GetCheckedItems());
+    }
+
+    private async void CtxVirusTotal_Click(object sender, RoutedEventArgs e)
+    {
+        if (GridQuarantine.SelectedItem is QuarantineItem item)
+            await RunVirusTotalAsync(new List<QuarantineItem> { item });
+    }
+
+    private async Task RunVirusTotalAsync(List<QuarantineItem> items)
+    {
+        if (_isBusy) return;
+        if (items.Count == 0)
+        {
+            System.Windows.MessageBox.Show(Loc.T("MsgSelectForVt"), Loc.T("TitleNoSelection"),
+                MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        if (items.Count > 5)
+        {
+            var warn = System.Windows.MessageBox.Show(
+                Loc.F("MsgVtManyWarn", items.Count),
+                Loc.T("TitleVirusTotal"),
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning);
+            if (warn != MessageBoxResult.Yes) return;
+        }
+
+        var apiKey = AppSettings.Current.VirusTotalApiKey;
+        bool uploadIfUnknown = false;
+
+        if (!string.IsNullOrWhiteSpace(apiKey))
+        {
+            var uploadAsk = System.Windows.MessageBox.Show(
+                Loc.T("MsgVtUploadPrompt"),
+                Loc.T("TitleVirusTotal"),
+                MessageBoxButton.YesNoCancel,
+                MessageBoxImage.Question);
+            if (uploadAsk == MessageBoxResult.Cancel) return;
+            uploadIfUnknown = uploadAsk == MessageBoxResult.Yes;
+        }
+
+        SetBusy(true, Loc.F("StatusVtChecking", 1, items.Count, items[0].FileName));
+        ProgressBar.Maximum = items.Count;
+        ProgressBar.Value = 0;
+
+        int okCount = 0, failCount = 0;
+        bool openTabs = items.Count <= 5 || string.IsNullOrWhiteSpace(apiKey);
+
+        try
+        {
+            for (int idx = 0; idx < items.Count; idx++)
+            {
+                var item = items[idx];
+                TxtStatus.Text = Loc.F("StatusVtChecking", idx + 1, items.Count, item.FileName);
+                var vtRes = await _virusTotal.CheckOrUploadQuarantinedItemAsync(
+                    item, apiKey, uploadIfUnknown, openBrowser: openTabs);
+                Log(vtRes.Summary);
+                if (vtRes.Success) okCount++; else failCount++;
+                ProgressBar.Value = idx + 1;
+            }
+        }
+        finally
+        {
+            SetBusy(false, Loc.F("StatusVtDone", okCount, failCount));
         }
     }
 
