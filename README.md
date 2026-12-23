@@ -27,11 +27,24 @@ Built around official Microsoft Defender interfaces (`MpCmdRun.exe` and `Get-MpP
 - Automatically detects the Windows UI language on first launch (English for international systems, Turkish for Turkish Windows).
 - Includes an instant **EN ↔ TR** switcher in the top header bar (preference saved to `%APPDATA%\DefenderQuarantineManager\settings.json`).
 
+## Installation & Download
+
+Download the latest release from [GitHub Releases](https://github.com/cdprf/defender-quarantine-manager/releases):
+
+- **Recommended — Windows Installer (`DefenderQuarantineManager-Setup-v1.0.0.exe`)**:
+  - **Zero prerequisites** (self-contained — no .NET runtime installation required).
+  - Installs to `Program Files`, creates Start Menu & Desktop shortcuts, and registers a standard Windows uninstaller.
+  - Supports both **English** and **Turkish** setup languages.
+- **Standalone Portable (`DefenderQuarantineManager-Portable-x64.exe`)**:
+  - **Zero prerequisites** — run directly from any folder or USB drive without installing.
+- **Lightweight Framework-Dependent (`DefenderQuarantineManager.exe`, ~285 KB)**:
+  - Requires [.NET 7.0 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/7.0).
+
 ## Requirements
 
 - Windows 10 / Windows 11 (x64)
-- [.NET 7.0 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/7.0) (or build self-contained)
 - Administrator privileges (UAC elevation is requested automatically via `app.manifest`, required by Microsoft Defender)
+- *(No .NET installation required when using the Setup Installer or Portable EXE.)*
 
 ## Build from Source
 
@@ -40,14 +53,16 @@ Built around official Microsoft Defender interfaces (`MpCmdRun.exe` and `Get-MpP
 git clone https://github.com/cdprf/defender-quarantine-manager.git
 cd defender-quarantine-manager
 
-# Publish fast single-file executable (framework-dependent)
-dotnet publish DefenderQuarantineManager.csproj -c Release -r win-x64 --self-contained false -p:PublishSingleFile=true -o dist
-
-# Or publish fully self-contained executable (no .NET runtime required)
-dotnet publish DefenderQuarantineManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o dist-standalone
+# Build all artifacts (lightweight EXE, zero-dependency portable EXE, and Inno Setup installer)
+.\build-release.ps1
 ```
 
-The compiled executable will be available at `dist\DefenderQuarantineManager.exe`.
+Or build individually with `dotnet publish`:
+
+```powershell
+# Zero-dependency standalone single-file executable
+dotnet publish DefenderQuarantineManager.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o dist-standalone
+```
 
 ## Notes & Safety
 

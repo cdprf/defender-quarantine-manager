@@ -2,7 +2,9 @@
 bin/
 obj/
 dist/
+dist-standalone/
 publish/
+installer/output/
 
 # Visual Studio / IDE
 .vs/
