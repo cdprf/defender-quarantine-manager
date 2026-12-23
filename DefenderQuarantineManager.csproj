@@ -9,7 +9,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyName>DefenderQuarantineManager</AssemblyName>
     <RootNamespace>DefenderQuarantineManager</RootNamespace>
-    <Version>1.2.0</Version>
+    <Version>1.3.0</Version>
     <Product>Defender Quarantine Manager</Product>
     <Description>Fast Windows desktop utility to bulk restore, move, delete, and manage Windows Defender quarantine items and exclusions.</Description>
   </PropertyGroup>

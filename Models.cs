@@ -8,6 +8,8 @@ public class QuarantineItem : INotifyPropertyChanged
 {
     private bool _isSelected;
     private bool _isExcluded;
+    private string _vtBadge = "—";
+    private int _vtMalicious = -1;
 
     public bool IsSelected
     {
@@ -28,6 +30,20 @@ public class QuarantineItem : INotifyPropertyChanged
             }
         }
     }
+
+    public string VtBadge
+    {
+        get => _vtBadge;
+        set { if (_vtBadge != value) { _vtBadge = value; OnPropertyChanged(); } }
+    }
+
+    public int VtMalicious
+    {
+        get => _vtMalicious;
+        set { if (_vtMalicious != value) { _vtMalicious = value; OnPropertyChanged(); OnPropertyChanged(nameof(VtColorState)); } }
+    }
+
+    public string VtColorState => VtMalicious < 0 ? "None" : (VtMalicious == 0 ? "Clean" : "Malicious");
 
     public string ThreatName { get; set; } = string.Empty;
     public string ResourceType { get; set; } = "file";

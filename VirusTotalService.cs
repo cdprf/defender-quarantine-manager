@@ -15,6 +15,9 @@ public class VirusTotalResult
     public string ReportUrl => string.IsNullOrEmpty(Sha256) ? "" : $"https://www.virustotal.com/gui/file/{Sha256}";
     public string Summary { get; set; } = string.Empty;
     public bool Uploaded { get; set; }
+    public int MaliciousCount { get; set; } = -1;
+    public int TotalEngines { get; set; }
+    public string BadgeText { get; set; } = "—";
 }
 
 public class VirusTotalService
@@ -63,6 +66,7 @@ public class VirusTotalService
 
             if (string.IsNullOrWhiteSpace(apiKey))
             {
+                result.BadgeText = sha256[..8];
                 result.Summary = Loc.F("VtHashOnlyResult", item.FileName, sha256);
                 if (openBrowser)
                     OpenUrl(result.ReportUrl);
@@ -73,6 +77,9 @@ public class VirusTotalService
             var lookup = await LookupByHashAsync(sha256, apiKey.Trim(), ct);
             if (lookup.Found)
             {
+                result.MaliciousCount = lookup.Malicious + lookup.Suspicious;
+                result.TotalEngines = lookup.Total;
+                result.BadgeText = $"{result.MaliciousCount}/{lookup.Total}";
                 result.Summary = Loc.F("VtLookupFound", item.FileName, lookup.Malicious, lookup.Suspicious, lookup.Total, sha256[..12]);
                 if (openBrowser)
                     OpenUrl(result.ReportUrl);
@@ -105,6 +112,7 @@ public class VirusTotalService
             }
 
             result.Uploaded = true;
+            result.BadgeText = "Uploaded";
             result.Summary = Loc.F("VtUploadedOk", item.FileName, sha256[..12]);
             if (openBrowser)
                 OpenUrl(result.ReportUrl);

@@ -151,6 +151,9 @@
                     <Border Background="{StaticResource BgCard}" CornerRadius="8" Padding="10,5" Margin="0,0,10,0" VerticalAlignment="Center">
                         <TextBlock x:Name="TxtStats" Text="" FontSize="12.5" Foreground="#E2E8F0"/>
                     </Border>
+                    <Button x:Name="BtnExport" Content="📤 Export" Style="{StaticResource ModernButton}"
+                            Background="{StaticResource BgCard}" Margin="0,0,8,0" Padding="10,7"
+                            Click="BtnExport_Click"/>
                     <Button x:Name="BtnSettings" Content="⚙ Settings" Style="{StaticResource ModernButton}"
                             Background="{StaticResource BgCard}" Margin="0,0,8,0" Padding="10,7"
                             Click="BtnSettings_Click"/>
@@ -206,6 +209,7 @@
                         BorderThickness="1" CornerRadius="0,10,10,10" Padding="12">
                     <Grid>
                         <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                             <RowDefinition Height="Auto"/>
@@ -277,10 +281,21 @@
                             </StackPanel>
                         </Grid>
 
-                        <!-- QUARANTINE GRID -->
-                        <DataGrid x:Name="GridQuarantine" Grid.Row="1"
-                                  PreviewKeyDown="GridQuarantine_PreviewKeyDown"
-                                  MouseDoubleClick="GridQuarantine_MouseDoubleClick">
+                        <!-- QUICK FILTER CHIPS -->
+                        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,8">
+                            <RadioButton x:Name="ChipAll" GroupName="QQuickFilter" IsChecked="True" Margin="0,0,8,0"
+                                         Foreground="#E2E8F0" FontSize="12" Cursor="Hand" Checked="QuickChip_Checked"/>
+                            <RadioButton x:Name="ChipNotExcluded" GroupName="QQuickFilter" Margin="0,0,8,0"
+                                         Foreground="#E2E8F0" FontSize="12" Cursor="Hand" Checked="QuickChip_Checked"/>
+                            <RadioButton x:Name="ChipLast24h" GroupName="QQuickFilter"
+                                         Foreground="#E2E8F0" FontSize="12" Cursor="Hand" Checked="QuickChip_Checked"/>
+                        </StackPanel>
+
+                        <!-- QUARANTINE GRID + EMPTY STATE -->
+                        <Grid Grid.Row="2">
+                            <DataGrid x:Name="GridQuarantine"
+                                      PreviewKeyDown="GridQuarantine_PreviewKeyDown"
+                                      MouseDoubleClick="GridQuarantine_MouseDoubleClick">
                             <DataGrid.ContextMenu>
                                 <ContextMenu>
                                     <MenuItem x:Name="CtxOpenFolder" Click="CtxOpenFolder_Click"/>
@@ -323,11 +338,45 @@
                                         </DataTemplate>
                                     </DataGridTemplateColumn.CellTemplate>
                                 </DataGridTemplateColumn>
+                                <DataGridTemplateColumn x:Name="ColQVt" Width="96" SortMemberPath="VtMalicious">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border CornerRadius="10" Padding="8,2" HorizontalAlignment="Center">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="#1E293B"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding VtColorState}" Value="Clean">
+                                                                <Setter Property="Background" Value="#065F46"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding VtColorState}" Value="Malicious">
+                                                                <Setter Property="Background" Value="#991B1B"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Text="{Binding VtBadge}" FontSize="11.5" FontWeight="SemiBold" Foreground="#F8FAFC"/>
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
                             </DataGrid.Columns>
                         </DataGrid>
 
+                        <!-- EMPTY STATE OVERLAY -->
+                        <Border x:Name="EmptyStatePanel" Visibility="Collapsed" IsHitTestVisible="False"
+                                VerticalAlignment="Center" HorizontalAlignment="Center"
+                                Background="#1E293B" BorderBrush="#334155" BorderThickness="1" CornerRadius="12" Padding="28,20">
+                            <StackPanel HorizontalAlignment="Center">
+                                <TextBlock Text="🛡️" FontSize="34" HorizontalAlignment="Center" Margin="0,0,0,8"/>
+                                <TextBlock x:Name="TxtEmptyTitle" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC" HorizontalAlignment="Center"/>
+                                <TextBlock x:Name="TxtEmptySubtitle" FontSize="12.5" Foreground="#94A3B8" HorizontalAlignment="Center" Margin="0,4,0,0"/>
+                            </StackPanel>
+                        </Border>
+                        </Grid>
+
                         <!-- ACTION PANEL -->
-                        <Border Grid.Row="2" Background="#162032" BorderBrush="{StaticResource BorderBrushDark}"
+                        <Border Grid.Row="3" Background="#162032" BorderBrush="{StaticResource BorderBrushDark}"
                                 BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,10,0,0">
                             <Grid>
                                 <Grid.RowDefinitions>
@@ -373,6 +422,7 @@
                         BorderThickness="1" CornerRadius="0,10,10,10" Padding="12">
                     <Grid>
                         <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
                             <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                             <RowDefinition Height="Auto"/>
@@ -510,8 +560,8 @@
             </TabItem>
         </TabControl>
 
-        <!-- OPERATION LOG -->
-        <Border Grid.Row="3" Background="#0B1120" BorderBrush="{StaticResource BorderBrushDark}"
+        <!-- OPERATION LOG (Collapsible) -->
+        <Border x:Name="LogContainer" Grid.Row="3" Background="#0B1120" BorderBrush="{StaticResource BorderBrushDark}"
                 BorderThickness="1" CornerRadius="8" Padding="8">
             <Grid>
                 <Grid.RowDefinitions>
@@ -520,14 +570,25 @@
                 </Grid.RowDefinitions>
                 <DockPanel Grid.Row="0" Margin="2,0,2,4">
                     <TextBlock x:Name="TxtLogTitle" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
-                    <Button x:Name="BtnClearLog" DockPanel.Dock="Right" FontSize="11" Padding="8,2"
-                            Style="{StaticResource ModernButton}" Click="BtnClearLog_Click"/>
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button x:Name="BtnToggleLog" FontSize="11" Padding="8,2" Margin="0,0,6,0"
+                                Style="{StaticResource ModernButton}" Click="BtnToggleLog_Click"/>
+                        <Button x:Name="BtnClearLog" FontSize="11" Padding="8,2"
+                                Style="{StaticResource ModernButton}" Click="BtnClearLog_Click"/>
+                    </StackPanel>
                 </DockPanel>
                 <TextBox x:Name="TxtLog" Grid.Row="1"
                          Background="Transparent" Foreground="#CBD5E1" BorderThickness="0"
                          IsReadOnly="True" VerticalScrollBarVisibility="Auto"
                          TextWrapping="Wrap" FontFamily="Consolas" FontSize="12"/>
             </Grid>
+        </Border>
+
+        <!-- TOAST OVERLAY -->
+        <Border x:Name="ToastBanner" Grid.Row="2" Visibility="Collapsed" IsHitTestVisible="False"
+                VerticalAlignment="Bottom" HorizontalAlignment="Right" Margin="0,0,18,16"
+                Background="#065F46" BorderBrush="#10B981" BorderThickness="1" CornerRadius="8" Padding="14,9">
+            <TextBlock x:Name="TxtToast" FontSize="12.5" FontWeight="SemiBold" Foreground="#F8FAFC"/>
         </Border>
 
         <!-- STATUS & PROGRESS BAR -->

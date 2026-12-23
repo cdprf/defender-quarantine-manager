@@ -23,10 +23,12 @@ public partial class MainWindow : Window
     private readonly bool _isAdmin;
     private DefenderProtectionStatus _protectionStatus = new();
     private readonly DispatcherTimer _pauseTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(4) };
     private DateTime? _pauseResumeAt;
     private bool _closingConfirmed;
     private bool _forceExit;
     private bool _trayBalloonShown;
+    private bool _logCollapsed;
 
     private System.Windows.Forms.NotifyIcon? _trayIcon;
     private System.Windows.Forms.ToolStripMenuItem? _trayOpenItem;
@@ -56,6 +58,7 @@ public partial class MainWindow : Window
         InitTrayIcon();
 
         _pauseTimer.Tick += PauseTimer_Tick;
+        _toastTimer.Tick += (_, _) => { _toastTimer.Stop(); ToastBanner.Visibility = Visibility.Collapsed; };
         Loc.LanguageChanged += () => Dispatcher.Invoke(ApplyLanguage);
         ApplyLanguage();
 
@@ -81,6 +84,8 @@ public partial class MainWindow : Window
         TxtHeaderTitle.Text = Loc.T("HeaderTitle");
         TxtSubtitle.Text = Loc.T("HeaderSubtitle");
         TxtAdminBadge.Text = _isAdmin ? Loc.T("BadgeAdmin") : Loc.T("BadgeStandard");
+        BtnExport.Content = Loc.T("BtnExport");
+        BtnExport.ToolTip = Loc.T("BtnExportTip");
         BtnSettings.Content = Loc.T("BtnSettings");
         BtnSettings.ToolTip = Loc.T("BtnSettingsTip");
         BtnLang.Content = Loc.CurrentLanguage == "tr" ? "🌐 TR → EN" : "🌐 EN → TR";
@@ -123,6 +128,13 @@ public partial class MainWindow : Window
         ColQOrigFolder.Header = Loc.T("ColOrigFolder");
         ColQDate.Header = Loc.T("ColQuarantineDate");
         ColQExclusion.Header = Loc.T("ColExclusion");
+        ColQVt.Header = Loc.T("ColVirusTotal");
+
+        ChipAll.Content = Loc.T("ChipAll");
+        ChipNotExcluded.Content = Loc.T("ChipNotExcluded");
+        ChipLast24h.Content = Loc.T("ChipLast24h");
+        TxtEmptyTitle.Text = Loc.T("EmptyTitle");
+        TxtEmptySubtitle.Text = Loc.T("EmptySubtitle");
 
         CtxOpenFolder.Header = Loc.T("CtxOpenFolder");
         CtxCopyPath.Header = Loc.T("CtxCopyPath");
@@ -175,6 +187,7 @@ public partial class MainWindow : Window
 
         // Log & status
         TxtLogTitle.Text = Loc.T("LogTitle");
+        BtnToggleLog.Content = _logCollapsed ? Loc.T("LogToggleShow") : Loc.T("LogToggleHide");
         BtnClearLog.Content = Loc.T("BtnClear");
         if (!_isBusy)
         {
@@ -340,6 +353,11 @@ public partial class MainWindow : Window
 
         IEnumerable<QuarantineItem> seq = _allItems;
 
+        if (ChipNotExcluded?.IsChecked == true)
+            seq = seq.Where(i => !i.IsExcluded);
+        else if (ChipLast24h?.IsChecked == true)
+            seq = seq.Where(i => i.QuarantinedAtLocal.HasValue && i.QuarantinedAtLocal.Value >= DateTime.Now.AddHours(-24));
+
         if (!string.IsNullOrEmpty(selectedFolder))
             seq = seq.Where(i => i.DirectoryPath.Equals(selectedFolder, StringComparison.OrdinalIgnoreCase));
 
@@ -367,7 +385,74 @@ public partial class MainWindow : Window
         foreach (var item in seq)
             _filteredItems.Add(item);
 
+        if (EmptyStatePanel != null)
+            EmptyStatePanel.Visibility = _filteredItems.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+
         UpdateStats();
+    }
+
+    private void QuickChip_Checked(object sender, RoutedEventArgs e) => ApplyQuarantineFilter();
+
+    private void ShowToast(string text)
+    {
+        Dispatcher.Invoke(() =>
+        {
+            TxtToast.Text = text;
+            ToastBanner.Visibility = Visibility.Visible;
+            _toastTimer.Stop();
+            _toastTimer.Start();
+        });
+    }
+
+    private void BtnToggleLog_Click(object sender, RoutedEventArgs e)
+    {
+        _logCollapsed = !_logCollapsed;
+        TxtLog.Visibility = _logCollapsed ? Visibility.Collapsed : Visibility.Visible;
+        BtnToggleLog.Content = _logCollapsed ? Loc.T("LogToggleShow") : Loc.T("LogToggleHide");
+    }
+
+    private void BtnExport_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = Loc.T("BtnExport"),
+            FileName = $"defender-report-{DateTime.Now:yyyyMMdd-HHmm}",
+            Filter = "CSV (*.csv)|*.csv|JSON (*.json)|*.json"
+        };
+        if (dlg.ShowDialog() != true || string.IsNullOrWhiteSpace(dlg.FileName))
+            return;
+
+        try
+        {
+            if (dlg.FileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+            {
+                var payload = new
+                {
+                    ExportedAt = DateTime.Now,
+                    Quarantined = _allItems.Select(i => new { i.FileName, i.ThreatName, i.FullPath, i.QuarantinedAtDisplay, i.IsExcluded, i.VtBadge }),
+                    Exclusions = _allExclusions.Select(x => new { x.Path, x.StatusText, x.EntryType })
+                };
+                var json = System.Text.Json.JsonSerializer.Serialize(payload, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+                File.WriteAllText(dlg.FileName, json, System.Text.Encoding.UTF8);
+            }
+            else
+            {
+                var lines = new List<string> { "Type,NameOrStatus,ThreatOrKind,Path,Date,Excluded,VirusTotal" };
+                foreach (var i in _allItems)
+                    lines.Add($"\"Quarantine\",\"{i.FileName}\",\"{i.ThreatName}\",\"{i.FullPath}\",\"{i.QuarantinedAtDisplay}\",\"{i.IsExcluded}\",\"{i.VtBadge}\"");
+                foreach (var ex in _allExclusions)
+                    lines.Add($"\"Exclusion\",\"{ex.StatusText}\",\"{ex.EntryType}\",\"{ex.Path}\",,,");
+                File.WriteAllLines(dlg.FileName, lines, System.Text.Encoding.UTF8);
+            }
+
+            var msg = Loc.F("ExportSuccess", dlg.FileName);
+            Log(msg);
+            ShowToast(msg);
+        }
+        catch (Exception ex)
+        {
+            Log($"ERROR: {ex.Message}");
+        }
     }
 
     private void ApplyExclusionFilter()
@@ -1312,6 +1397,8 @@ public partial class MainWindow : Window
                 TxtStatus.Text = Loc.F("StatusVtChecking", idx + 1, items.Count, item.FileName);
                 var vtRes = await _virusTotal.CheckOrUploadQuarantinedItemAsync(
                     item, apiKey, uploadIfUnknown, openBrowser: openTabs);
+                item.VtMalicious = vtRes.MaliciousCount;
+                item.VtBadge = vtRes.BadgeText;
                 Log(vtRes.Summary);
                 if (vtRes.Success) okCount++; else failCount++;
                 ProgressBar.Value = idx + 1;
@@ -1319,7 +1406,9 @@ public partial class MainWindow : Window
         }
         finally
         {
-            SetBusy(false, Loc.F("StatusVtDone", okCount, failCount));
+            var doneMsg = Loc.F("StatusVtDone", okCount, failCount);
+            SetBusy(false, doneMsg);
+            ShowToast(doneMsg);
         }
     }
 
