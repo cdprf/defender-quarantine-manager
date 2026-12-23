@@ -178,3 +178,9 @@ public class OperationResult
     public string Message { get; set; } = string.Empty;
     public string RawOutput { get; set; } = string.Empty;
 }
+
+public class DefenderProtectionStatus
+{
+    public bool? RealTimeProtectionEnabled { get; set; }
+    public bool? IsTamperProtected { get; set; }
+}

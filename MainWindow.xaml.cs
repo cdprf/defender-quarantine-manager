@@ -1,9 +1,11 @@
 using System.Collections.ObjectModel;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
+using System.Windows.Threading;
 
 namespace DefenderQuarantineManager;
 
@@ -18,6 +20,10 @@ public partial class MainWindow : Window
     private bool _suppressFilterEvents;
     private bool _isInitialized;
     private readonly bool _isAdmin;
+    private DefenderProtectionStatus _protectionStatus = new();
+    private readonly DispatcherTimer _pauseTimer = new() { Interval = TimeSpan.FromSeconds(1) };
+    private DateTime? _pauseResumeAt;
+    private bool _closingConfirmed;
 
     public MainWindow()
     {
@@ -34,6 +40,7 @@ public partial class MainWindow : Window
             TxtAdminBadge.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(254, 202, 202));
         }
 
+        _pauseTimer.Tick += PauseTimer_Tick;
         Loc.LanguageChanged += () => Dispatcher.Invoke(ApplyLanguage);
         ApplyLanguage();
 
@@ -51,6 +58,17 @@ public partial class MainWindow : Window
         BtnLang.Content = Loc.CurrentLanguage == "tr" ? "🌐 TR → EN" : "🌐 EN → TR";
         BtnLang.ToolTip = Loc.T("LangToggleTip");
         BtnRefresh.Content = Loc.T("BtnRefresh");
+
+        // Real-Time Protection Timed Pause bar
+        TxtRtpLabel.Text = Loc.T("RtpLabel");
+        BadgeTamper.ToolTip = Loc.T("TpBadgeTip");
+        BtnPause5.Content = Loc.T("BtnPause5");
+        BtnPause10.Content = Loc.T("BtnPause10");
+        BtnPause30.Content = Loc.T("BtnPause30");
+        BtnResumeNow.Content = Loc.T("BtnResumeNow");
+        BtnWinSec.Content = Loc.T("BtnWinSec");
+        BtnWinSec.ToolTip = Loc.T("BtnWinSecTip");
+        UpdateProtectionUi();
 
         // Quarantine tab
         TxtSearchPlaceholder.Text = Loc.T("SearchPlaceholder");
@@ -165,6 +183,10 @@ public partial class MainWindow : Window
         BtnExclAddFile.IsEnabled = !busy;
         BtnExclCleanMissing.IsEnabled = !busy && _allExclusions.Any(e => e.IsMissing);
         BtnExclRemove.IsEnabled = !busy;
+        BtnPause5.IsEnabled = !busy;
+        BtnPause10.IsEnabled = !busy;
+        BtnPause30.IsEnabled = !busy;
+        BtnResumeNow.IsEnabled = !busy && (_pauseResumeAt.HasValue || _protectionStatus.RealTimeProtectionEnabled == false);
         TxtStatus.Text = statusText;
         ProgressBar.IsIndeterminate = busy && indeterminate;
         if (!busy)
@@ -183,10 +205,18 @@ public partial class MainWindow : Window
         {
             var itemsTask = _defender.ListQuarantinedItemsAsync();
             var exclTask = _defender.GetExclusionPathsAsync();
-            await Task.WhenAll(itemsTask, exclTask);
+            var protTask = _defender.GetProtectionStatusAsync();
+            await Task.WhenAll(itemsTask, exclTask, protTask);
 
             var items = await itemsTask;
             var exclPaths = await exclTask;
+            _protectionStatus = await protTask;
+            if (_protectionStatus.RealTimeProtectionEnabled == true && _pauseResumeAt.HasValue)
+            {
+                _pauseTimer.Stop();
+                _pauseResumeAt = null;
+            }
+            UpdateProtectionUi();
 
             foreach (var item in items)
             {
@@ -833,6 +863,215 @@ public partial class MainWindow : Window
     }
 
     private void BtnClearLog_Click(object sender, RoutedEventArgs e) => TxtLog.Clear();
+
+    // --- TIMED REAL-TIME PROTECTION PAUSE ---
+
+    private void UpdateProtectionUi()
+    {
+        if (!_isInitialized || TxtRtpStatus == null || BadgeRtp == null || TxtTamperStatus == null || BadgeTamper == null)
+            return;
+
+        if (_pauseResumeAt.HasValue)
+        {
+            var rem = _pauseResumeAt.Value - DateTime.Now;
+            if (rem < TimeSpan.Zero) rem = TimeSpan.Zero;
+            var mmss = $"{(int)rem.TotalMinutes:00}:{rem.Seconds:00}";
+            TxtRtpStatus.Text = Loc.F("RtpPausedCountdown", mmss);
+            BadgeRtp.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(180, 83, 9));
+            BorderRtpBar.BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(245, 158, 11));
+        }
+        else if (_protectionStatus.RealTimeProtectionEnabled == true)
+        {
+            TxtRtpStatus.Text = Loc.T("RtpOn");
+            BadgeRtp.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(6, 95, 70));
+            BorderRtpBar.BorderBrush = (System.Windows.Media.Brush)FindResource("BorderBrushDark");
+        }
+        else if (_protectionStatus.RealTimeProtectionEnabled == false)
+        {
+            TxtRtpStatus.Text = Loc.T("RtpOff");
+            BadgeRtp.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(153, 27, 27));
+            BorderRtpBar.BorderBrush = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(239, 68, 68));
+        }
+        else
+        {
+            TxtRtpStatus.Text = Loc.T("RtpUnknown");
+            BadgeRtp.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(51, 65, 85));
+            BorderRtpBar.BorderBrush = (System.Windows.Media.Brush)FindResource("BorderBrushDark");
+        }
+
+        if (_protectionStatus.IsTamperProtected == true)
+        {
+            TxtTamperStatus.Text = Loc.T("TpBadgeOn");
+            BadgeTamper.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(120, 53, 15));
+        }
+        else if (_protectionStatus.IsTamperProtected == false)
+        {
+            TxtTamperStatus.Text = Loc.T("TpBadgeOff");
+            BadgeTamper.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(30, 64, 175));
+        }
+        else
+        {
+            TxtTamperStatus.Text = "Tamper Protection: ?";
+            BadgeTamper.Background = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(51, 65, 85));
+        }
+
+        BtnResumeNow.IsEnabled = !_isBusy && (_pauseResumeAt.HasValue || _protectionStatus.RealTimeProtectionEnabled == false);
+    }
+
+    private async void BtnPause5_Click(object sender, RoutedEventArgs e) => await PauseRealtimeAsync(5);
+    private async void BtnPause10_Click(object sender, RoutedEventArgs e) => await PauseRealtimeAsync(10);
+    private async void BtnPause30_Click(object sender, RoutedEventArgs e) => await PauseRealtimeAsync(30);
+
+    private async Task PauseRealtimeAsync(int minutes)
+    {
+        if (_isBusy) return;
+        SetBusy(true, Loc.F("StatusPausingRtp", minutes), indeterminate: true);
+
+        try
+        {
+            _protectionStatus = await _defender.GetProtectionStatusAsync();
+            UpdateProtectionUi();
+
+            if (_protectionStatus.IsTamperProtected == true)
+            {
+                Log(Loc.F("LogRtpPauseFailed", Loc.T("SvcRtpStillActive")));
+                SetBusy(false, Loc.T("TitleTamperBlocked"));
+                var openSec = System.Windows.MessageBox.Show(
+                    Loc.T("MsgTamperBlocked"),
+                    Loc.T("TitleTamperBlocked"),
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Information);
+                if (openSec == MessageBoxResult.Yes)
+                    DefenderService.OpenWindowsSecurityThreatSettings();
+                return;
+            }
+
+            var res = await _defender.SetRealtimeProtectionAsync(enable: false);
+            _protectionStatus = await _defender.GetProtectionStatusAsync();
+
+            if (res.Success)
+            {
+                _pauseResumeAt = DateTime.Now.AddMinutes(minutes);
+                _pauseTimer.Start();
+                Log(Loc.F("LogRtpPaused", minutes, _pauseResumeAt.Value.ToString("HH:mm:ss")));
+                SetBusy(false, Loc.F("LogRtpPaused", minutes, _pauseResumeAt.Value.ToString("HH:mm:ss")));
+            }
+            else
+            {
+                Log(Loc.F("LogRtpPauseFailed", res.Message));
+                SetBusy(false, res.Message);
+                var openSec = System.Windows.MessageBox.Show(
+                    res.Message + "\n\n" + Loc.T("MsgTamperBlocked"),
+                    Loc.T("TitleWarning"),
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Warning);
+                if (openSec == MessageBoxResult.Yes)
+                    DefenderService.OpenWindowsSecurityThreatSettings();
+            }
+        }
+        catch (Exception ex)
+        {
+            Log(Loc.F("LogRtpPauseFailed", ex.Message));
+            SetBusy(false, Loc.T("StatusError"));
+        }
+        finally
+        {
+            UpdateProtectionUi();
+        }
+    }
+
+    private async void BtnResumeNow_Click(object sender, RoutedEventArgs e) => await ResumeRealtimeAsync(autoExpired: false);
+
+    private async Task ResumeRealtimeAsync(bool autoExpired)
+    {
+        _pauseTimer.Stop();
+        _pauseResumeAt = null;
+        UpdateProtectionUi();
+
+        SetBusy(true, Loc.T("StatusResumingRtp"), indeterminate: true);
+        try
+        {
+            var res = await _defender.SetRealtimeProtectionAsync(enable: true);
+            _protectionStatus = await _defender.GetProtectionStatusAsync();
+            if (res.Success)
+            {
+                var msg = autoExpired ? Loc.T("LogRtpAutoResumed") : Loc.T("LogRtpResumed");
+                Log(msg);
+                SetBusy(false, msg);
+            }
+            else
+            {
+                Log(Loc.F("LogRtpResumeFailed", res.Message));
+                SetBusy(false, res.Message);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log(Loc.F("LogRtpResumeFailed", ex.Message));
+            SetBusy(false, Loc.T("StatusError"));
+        }
+        finally
+        {
+            UpdateProtectionUi();
+        }
+    }
+
+    private async void PauseTimer_Tick(object? sender, EventArgs e)
+    {
+        if (!_pauseResumeAt.HasValue)
+        {
+            _pauseTimer.Stop();
+            return;
+        }
+
+        if (DateTime.Now >= _pauseResumeAt.Value)
+        {
+            await ResumeRealtimeAsync(autoExpired: true);
+            return;
+        }
+
+        UpdateProtectionUi();
+    }
+
+    private void BtnWinSec_Click(object sender, RoutedEventArgs e)
+    {
+        try { DefenderService.OpenWindowsSecurityThreatSettings(); }
+        catch (Exception ex) { Log(ex.Message); }
+    }
+
+    private async void Window_Closing(object sender, CancelEventArgs e)
+    {
+        if (_closingConfirmed || !_pauseResumeAt.HasValue)
+            return;
+
+        var rem = _pauseResumeAt.Value - DateTime.Now;
+        if (rem < TimeSpan.Zero) rem = TimeSpan.Zero;
+        var mmss = $"{(int)rem.TotalMinutes:00}:{rem.Seconds:00}";
+
+        var answer = System.Windows.MessageBox.Show(
+            Loc.F("MsgCloseWhilePaused", mmss),
+            Loc.T("TitleCloseWhilePaused"),
+            MessageBoxButton.YesNoCancel,
+            MessageBoxImage.Warning);
+
+        if (answer == MessageBoxResult.Cancel)
+        {
+            e.Cancel = true;
+            return;
+        }
+
+        if (answer == MessageBoxResult.Yes)
+        {
+            e.Cancel = true;
+            _closingConfirmed = true;
+            await ResumeRealtimeAsync(autoExpired: false);
+            Close();
+        }
+        else
+        {
+            _closingConfirmed = true;
+        }
+    }
 
     private class FolderFilterOption
     {

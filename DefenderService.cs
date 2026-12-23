@@ -445,4 +445,73 @@ public class DefenderService
         var line = text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
         return line ?? text;
     }
+
+    public async Task<DefenderProtectionStatus> GetProtectionStatusAsync(CancellationToken ct = default)
+    {
+        const string ps = "$s = Get-MpComputerStatus -ErrorAction SilentlyContinue; if ($s) { Write-Output ('RTP=' + $s.RealTimeProtectionEnabled); Write-Output ('TP=' + $s.IsTamperProtected) }";
+        var (_, output) = await RunPowerShellAsync(ps, ct);
+        var status = new DefenderProtectionStatus();
+        if (string.IsNullOrWhiteSpace(output))
+            return status;
+
+        foreach (var line in output.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries))
+        {
+            var t = line.Trim();
+            if (t.StartsWith("RTP=", StringComparison.OrdinalIgnoreCase) &&
+                bool.TryParse(t[4..].Trim(), out var rtp))
+                status.RealTimeProtectionEnabled = rtp;
+            else if (t.StartsWith("TP=", StringComparison.OrdinalIgnoreCase) &&
+                bool.TryParse(t[3..].Trim(), out var tp))
+                status.IsTamperProtected = tp;
+        }
+        return status;
+    }
+
+    public async Task<OperationResult> SetRealtimeProtectionAsync(bool enable, CancellationToken ct = default)
+    {
+        // Uses only Microsoft's official Defender cmdlet; respects Windows Tamper Protection.
+        string disableVal = enable ? "$false" : "$true";
+        var ps = $"Set-MpPreference -DisableRealtimeMonitoring {disableVal} -ErrorAction Stop";
+        var (code, output) = await RunPowerShellAsync(ps, ct);
+
+        if (code != 0)
+        {
+            return new OperationResult
+            {
+                Success = false,
+                Message = Loc.F("SvcRtpSetFail", code) + (string.IsNullOrWhiteSpace(output) ? "" : $" {FirstLine(output)}"),
+                RawOutput = output
+            };
+        }
+
+        // Verify actual state (Tamper Protection can silently reject Set-MpPreference with exit code 0)
+        await Task.Delay(350, ct);
+        var status = await GetProtectionStatusAsync(ct);
+
+        if (!enable && status.RealTimeProtectionEnabled == true)
+        {
+            return new OperationResult
+            {
+                Success = false,
+                Message = Loc.T("SvcRtpStillActive"),
+                RawOutput = output
+            };
+        }
+
+        return new OperationResult
+        {
+            Success = true,
+            Message = enable ? Loc.T("LogRtpResumed") : "OK",
+            RawOutput = output
+        };
+    }
+
+    public static void OpenWindowsSecurityThreatSettings()
+    {
+        Process.Start(new ProcessStartInfo
+        {
+            FileName = "windowsdefender://threatsettings",
+            UseShellExecute = true
+        });
+    }
 }

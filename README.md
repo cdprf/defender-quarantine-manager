@@ -23,6 +23,11 @@ Built around official Microsoft Defender interfaces (`MpCmdRun.exe` and `Get-MpP
 - **One-Click Dead Exclusion Cleanup**: `Clean Missing` removes stale exclusions on mounted drives after showing a preview confirmation dialog.
 - **Add / Remove / Filter / Sort**: Add folders or files, filter by status or search text, sort by status/path/type, and open paths directly in Explorer.
 
+### Timed Real-Time Protection Pause (5 / 10 / 30 min)
+- **Live Status Bar**: Displays current **Real-Time Protection** and **Tamper Protection** states directly in the app.
+- **Quick Timed Pause (`5 min` / `10 min` / `30 min`)**: Uses Microsoft's official `Set-MpPreference -DisableRealtimeMonitoring` cmdlet with a live countdown and automatic re-enabling when the timer expires (plus a `Resume Now` button and a safety prompt if closing while paused).
+- **Tamper Protection Aware**: Strictly respects Windows Tamper Protection (never attempts to bypass it). If Tamper Protection is ON, explains why Windows blocks programmatic toggling and provides a one-click button to open **Windows Security → Virus & threat protection settings**.
+
 ### Bilingual UI (EN / TR)
 - Automatically detects the Windows UI language on first launch (English for international systems, Turkish for Turkish Windows).
 - Includes an instant **EN ↔ TR** switcher in the top header bar (preference saved to `%APPDATA%\DefenderQuarantineManager\settings.json`).
@@ -31,7 +36,7 @@ Built around official Microsoft Defender interfaces (`MpCmdRun.exe` and `Get-MpP
 
 Download the latest release from [GitHub Releases](https://github.com/cdprf/defender-quarantine-manager/releases):
 
-- **Recommended — Windows Installer (`DefenderQuarantineManager-Setup-v1.0.0.exe`)**:
+- **Recommended — Windows Installer (`DefenderQuarantineManager-Setup-v1.1.0.exe`)**:
   - **Zero prerequisites** (self-contained — no .NET runtime installation required).
   - Installs to `Program Files`, creates Start Menu & Desktop shortcuts, and registers a standard Windows uninstaller.
   - Supports both **English** and **Turkish** setup languages.

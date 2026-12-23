@@ -1,5 +1,5 @@
 #define MyAppName "Defender Quarantine Manager"
-#define MyAppVersion "1.0.0"
+#define MyAppVersion "1.1.0"
 #define MyAppPublisher "cdprf"
 #define MyAppURL "https://github.com/cdprf/defender-quarantine-manager"
 #define MyAppExeName "DefenderQuarantineManager.exe"

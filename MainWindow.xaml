@@ -7,7 +7,8 @@
         WindowStartupLocation="CenterScreen"
         Background="{StaticResource BgDark}"
         Foreground="{StaticResource TextPrimary}"
-        KeyDown="Window_KeyDown">
+        KeyDown="Window_KeyDown"
+        Closing="Window_Closing">
 
     <Window.Resources>
         <Style TargetType="TabControl">
@@ -111,14 +112,15 @@
     <Grid Margin="14">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
-            <RowDefinition Height="135"/>
+            <RowDefinition Height="130"/>
             <RowDefinition Height="Auto"/>
         </Grid.RowDefinitions>
 
         <!-- HEADER BAR -->
         <Border Grid.Row="0" Background="{StaticResource BgPanel}" BorderBrush="{StaticResource BorderBrushDark}"
-                BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,0,0,12">
+                BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,0,0,8">
             <DockPanel LastChildFill="False">
                 <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
                     <TextBlock Text="🛡" FontSize="22" VerticalAlignment="Center" Margin="0,0,10,0"/>
@@ -144,8 +146,43 @@
             </DockPanel>
         </Border>
 
+        <!-- REAL-TIME PROTECTION TIMED PAUSE BAR -->
+        <Border x:Name="BorderRtpBar" Grid.Row="1" Background="#162032" BorderBrush="{StaticResource BorderBrushDark}"
+                BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,0,0,10">
+            <DockPanel LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock x:Name="TxtRtpLabel" Text="Real-Time Protection:" FontSize="12.5" FontWeight="SemiBold"
+                               Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center" Margin="0,0,8,0"/>
+                    <Border x:Name="BadgeRtp" Background="#065F46" CornerRadius="10" Padding="10,3" Margin="0,0,8,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtRtpStatus" Text="..." FontSize="12" FontWeight="Bold" Foreground="#F8FAFC"/>
+                    </Border>
+                    <Border x:Name="BadgeTamper" Background="#334155" CornerRadius="10" Padding="9,3" VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtTamperStatus" Text="..." FontSize="11.5" FontWeight="SemiBold" Foreground="#E2E8F0"/>
+                    </Border>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button x:Name="BtnPause5" Content="⏸ 5 min" Style="{StaticResource ModernButton}"
+                            Background="{StaticResource AccentAmber}" Foreground="#111827"
+                            Padding="10,5" FontSize="12" Margin="0,0,6,0" Click="BtnPause5_Click"/>
+                    <Button x:Name="BtnPause10" Content="⏸ 10 min" Style="{StaticResource ModernButton}"
+                            Background="{StaticResource AccentAmber}" Foreground="#111827"
+                            Padding="10,5" FontSize="12" Margin="0,0,6,0" Click="BtnPause10_Click"/>
+                    <Button x:Name="BtnPause30" Content="⏸ 30 min" Style="{StaticResource ModernButton}"
+                            Background="{StaticResource AccentAmber}" Foreground="#111827"
+                            Padding="10,5" FontSize="12" Margin="0,0,8,0" Click="BtnPause30_Click"/>
+                    <Button x:Name="BtnResumeNow" Content="▶ Resume Now" Style="{StaticResource ModernButton}"
+                            Background="{StaticResource AccentGreen}"
+                            Padding="10,5" FontSize="12" Margin="0,0,8,0" Click="BtnResumeNow_Click"/>
+                    <Button x:Name="BtnWinSec" Content="⚙ Windows Security" Style="{StaticResource ModernButton}"
+                            Background="{StaticResource BgCard}"
+                            Padding="10,5" FontSize="12" Click="BtnWinSec_Click"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
         <!-- MAIN TABS -->
-        <TabControl Grid.Row="1" Margin="0,0,0,10">
+        <TabControl Grid.Row="2" Margin="0,0,0,10">
             <!-- TAB 1: QUARANTINE -->
             <TabItem x:Name="TabQuarantine" Header="Quarantined Items">
                 <Border Background="{StaticResource BgPanel}" BorderBrush="{StaticResource BorderBrushDark}"
@@ -437,7 +474,7 @@
         </TabControl>
 
         <!-- OPERATION LOG -->
-        <Border Grid.Row="2" Background="#0B1120" BorderBrush="{StaticResource BorderBrushDark}"
+        <Border Grid.Row="3" Background="#0B1120" BorderBrush="{StaticResource BorderBrushDark}"
                 BorderThickness="1" CornerRadius="8" Padding="8">
             <Grid>
                 <Grid.RowDefinitions>
@@ -457,7 +494,7 @@
         </Border>
 
         <!-- STATUS & PROGRESS BAR -->
-        <Grid Grid.Row="3" Margin="0,8,0,0">
+        <Grid Grid.Row="4" Margin="0,8,0,0">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*"/>
                 <ColumnDefinition Width="260"/>
