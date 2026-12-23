@@ -1,0 +1,60 @@
+<Window x:Class="DefenderQuarantineManager.ExcludeDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Defender Exclusions"
+        Width="720" Height="460"
+        WindowStartupLocation="CenterOwner"
+        Background="{StaticResource BgDark}"
+        Foreground="{StaticResource TextPrimary}"
+        ResizeMode="CanResizeWithGrip">
+    <Grid Margin="16">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <TextBlock x:Name="TxtHint" Grid.Row="0"
+                   Foreground="{StaticResource TextSecondary}"
+                   FontSize="13" Margin="0,0,0,10"/>
+
+        <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,10">
+            <Button x:Name="BtnUpOneLevel"
+                    Style="{StaticResource ModernButton}"
+                    Background="{StaticResource BgCard}"
+                    Margin="0,0,8,0" Click="BtnUpOneLevel_Click"/>
+            <Button x:Name="BtnPickFolder"
+                    Style="{StaticResource ModernButton}"
+                    Background="{StaticResource AccentPurple}"
+                    Margin="0,0,8,0" Click="BtnPickFolder_Click"/>
+            <Button x:Name="BtnReset"
+                    Style="{StaticResource ModernButton}"
+                    Click="BtnReset_Click"/>
+        </StackPanel>
+
+        <TextBox x:Name="TxtPaths" Grid.Row="2"
+                 Style="{StaticResource DarkTextBox}"
+                 AcceptsReturn="True"
+                 VerticalScrollBarVisibility="Auto"
+                 HorizontalScrollBarVisibility="Auto"
+                 VerticalContentAlignment="Top"
+                 FontFamily="Consolas"
+                 FontSize="13"
+                 Padding="10"/>
+
+        <DockPanel Grid.Row="3" Margin="0,12,0,0" LastChildFill="False">
+            <TextBlock x:Name="LblCount" DockPanel.Dock="Left"
+                       VerticalAlignment="Center"
+                       Foreground="{StaticResource TextSecondary}" FontSize="12"/>
+            <Button x:Name="BtnCancel" DockPanel.Dock="Right"
+                    Style="{StaticResource ModernButton}"
+                    Width="95" Click="BtnCancel_Click"/>
+            <Button x:Name="BtnConfirm" DockPanel.Dock="Right"
+                    Style="{StaticResource ModernButton}"
+                    Background="{StaticResource AccentPurple}"
+                    Margin="0,0,8,0" Padding="16,7"
+                    Click="BtnConfirm_Click"/>
+        </DockPanel>
+    </Grid>
+</Window>

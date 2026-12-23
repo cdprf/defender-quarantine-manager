@@ -1,0 +1,471 @@
+<Window x:Class="DefenderQuarantineManager.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Defender Quarantine Manager"
+        Width="1280" Height="800"
+        MinWidth="980" MinHeight="620"
+        WindowStartupLocation="CenterScreen"
+        Background="{StaticResource BgDark}"
+        Foreground="{StaticResource TextPrimary}"
+        KeyDown="Window_KeyDown">
+
+    <Window.Resources>
+        <Style TargetType="TabControl">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+        </Style>
+        <Style TargetType="TabItem">
+            <Setter Property="Foreground" Value="{StaticResource TextSecondary}"/>
+            <Setter Property="FontSize" Value="13.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Padding" Value="16,9"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="Bd" Background="{StaticResource BgPanel}"
+                                BorderBrush="{StaticResource BorderBrushDark}"
+                                BorderThickness="1,1,1,0"
+                                CornerRadius="8,8,0,0"
+                                Margin="0,0,6,0"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{StaticResource BgCard}"/>
+                                <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="{StaticResource AccentBlue}"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style TargetType="DataGrid">
+            <Setter Property="Background" Value="#0F172A"/>
+            <Setter Property="Foreground" Value="{StaticResource TextPrimary}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrushDark}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="RowBackground" Value="#111827"/>
+            <Setter Property="AlternatingRowBackground" Value="#172033"/>
+            <Setter Property="GridLinesVisibility" Value="Horizontal"/>
+            <Setter Property="HorizontalGridLinesBrush" Value="#1F2937"/>
+            <Setter Property="HeadersVisibility" Value="Column"/>
+            <Setter Property="AutoGenerateColumns" Value="False"/>
+            <Setter Property="CanUserAddRows" Value="False"/>
+            <Setter Property="CanUserDeleteRows" Value="False"/>
+            <Setter Property="CanUserSortColumns" Value="True"/>
+            <Setter Property="SelectionMode" Value="Extended"/>
+            <Setter Property="SelectionUnit" Value="FullRow"/>
+            <Setter Property="RowHeight" Value="32"/>
+            <Setter Property="FontSize" Value="12.5"/>
+        </Style>
+
+        <Style TargetType="DataGridColumnHeader">
+            <Setter Property="Background" Value="{StaticResource BgPanel}"/>
+            <Setter Property="Foreground" Value="#CBD5E1"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Padding" Value="10,8"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrushDark}"/>
+            <Setter Property="BorderThickness" Value="0,0,1,1"/>
+            <Setter Property="Cursor" Value="Hand"/>
+        </Style>
+
+        <Style TargetType="DataGridCell">
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="VerticalAlignment" Value="Center"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="DataGridCell">
+                        <Border Padding="{TemplateBinding Padding}" Background="{TemplateBinding Background}">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsSelected" Value="True">
+                    <Setter Property="Background" Value="#1E3A5F"/>
+                    <Setter Property="Foreground" Value="#FFFFFF"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style TargetType="ComboBox" x:Key="DarkComboBox">
+            <Setter Property="Background" Value="#0F172A"/>
+            <Setter Property="Foreground" Value="#111827"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrushDark}"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Padding" Value="8,5"/>
+            <Setter Property="Height" Value="34"/>
+        </Style>
+    </Window.Resources>
+
+    <Grid Margin="14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="135"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- HEADER BAR -->
+        <Border Grid.Row="0" Background="{StaticResource BgPanel}" BorderBrush="{StaticResource BorderBrushDark}"
+                BorderThickness="1" CornerRadius="10" Padding="14,10" Margin="0,0,0,12">
+            <DockPanel LastChildFill="False">
+                <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="🛡" FontSize="22" VerticalAlignment="Center" Margin="0,0,10,0"/>
+                    <StackPanel>
+                        <TextBlock x:Name="TxtHeaderTitle" Text="Windows Defender Quarantine Manager" FontSize="17" FontWeight="Bold" Foreground="{StaticResource TextPrimary}"/>
+                        <TextBlock x:Name="TxtSubtitle" Text="Bulk restore, move, delete, sort, and exclusion cleanup" FontSize="12" Foreground="{StaticResource TextSecondary}"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Border x:Name="BadgeAdmin" Background="#065F46" CornerRadius="12" Padding="10,4" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtAdminBadge" Text="Administrator" FontSize="12" FontWeight="SemiBold" Foreground="#A7F3D0"/>
+                    </Border>
+                    <Border Background="{StaticResource BgCard}" CornerRadius="8" Padding="10,5" Margin="0,0,10,0" VerticalAlignment="Center">
+                        <TextBlock x:Name="TxtStats" Text="" FontSize="12.5" Foreground="#E2E8F0"/>
+                    </Border>
+                    <Button x:Name="BtnLang" Content="🌐 EN" Style="{StaticResource ModernButton}"
+                            Background="{StaticResource BgCard}" Margin="0,0,8,0" Padding="10,7"
+                            Click="BtnLang_Click"/>
+                    <Button x:Name="BtnRefresh" Content="↻ Refresh (F5)" Style="{StaticResource ModernButton}"
+                            Background="{StaticResource AccentBlue}" Click="BtnRefresh_Click"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- MAIN TABS -->
+        <TabControl Grid.Row="1" Margin="0,0,0,10">
+            <!-- TAB 1: QUARANTINE -->
+            <TabItem x:Name="TabQuarantine" Header="Quarantined Items">
+                <Border Background="{StaticResource BgPanel}" BorderBrush="{StaticResource BorderBrushDark}"
+                        BorderThickness="1" CornerRadius="0,10,10,10" Padding="12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- FILTER, SORT & SELECTION BAR -->
+                        <Grid Grid.Row="0" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" MinWidth="180"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="260"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="230"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Grid Grid.Column="0">
+                                <TextBox x:Name="TxtSearch" Style="{StaticResource DarkTextBox}" Height="34"
+                                         TextChanged="TxtSearch_TextChanged"/>
+                                <TextBlock x:Name="TxtSearchPlaceholder" Text="Search..." IsHitTestVisible="False"
+                                           Foreground="#64748B" VerticalAlignment="Center" Margin="10,0,0,0" FontSize="12.5">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=TxtSearch}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+
+                            <ComboBox x:Name="CmbFolderFilter" Grid.Column="2" Style="{StaticResource DarkComboBox}"
+                                      SelectionChanged="CmbFolderFilter_SelectionChanged"/>
+
+                            <ComboBox x:Name="CmbQuarantineSort" Grid.Column="4" Style="{StaticResource DarkComboBox}"
+                                      SelectionChanged="CmbQuarantineSort_SelectionChanged">
+                                <ComboBoxItem x:Name="SortQDateDesc" Tag="date_desc" IsSelected="True"/>
+                                <ComboBoxItem x:Name="SortQDateAsc" Tag="date_asc"/>
+                                <ComboBoxItem x:Name="SortQNameAsc" Tag="name_asc"/>
+                                <ComboBoxItem x:Name="SortQNameDesc" Tag="name_desc"/>
+                                <ComboBoxItem x:Name="SortQThreatAsc" Tag="threat_asc"/>
+                                <ComboBoxItem x:Name="SortQDirAsc" Tag="dir_asc"/>
+                                <ComboBoxItem x:Name="SortQExclAsc" Tag="excl_asc"/>
+                                <ComboBoxItem x:Name="SortQSelDesc" Tag="sel_desc"/>
+                            </ComboBox>
+
+                            <StackPanel Grid.Column="6" Orientation="Horizontal">
+                                <Button x:Name="BtnSelectVisible" Style="{StaticResource ModernButton}" Margin="0,0,6,0" Click="BtnSelectVisible_Click"/>
+                                <Button x:Name="BtnClearSelection" Style="{StaticResource ModernButton}" Margin="0,0,6,0" Click="BtnClearSelection_Click"/>
+                                <Button x:Name="BtnInvertSelection" Style="{StaticResource ModernButton}" Click="BtnInvertSelection_Click"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- QUARANTINE GRID -->
+                        <DataGrid x:Name="GridQuarantine" Grid.Row="1"
+                                  PreviewKeyDown="GridQuarantine_PreviewKeyDown"
+                                  MouseDoubleClick="GridQuarantine_MouseDoubleClick">
+                            <DataGrid.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem x:Name="CtxOpenFolder" Click="CtxOpenFolder_Click"/>
+                                    <MenuItem x:Name="CtxCopyPath" Click="CtxCopyPath_Click"/>
+                                    <MenuItem x:Name="CtxExcludeSingleDir" Click="CtxExcludeSingleDir_Click"/>
+                                </ContextMenu>
+                            </DataGrid.ContextMenu>
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn x:Name="ColQSelect" Width="48" SortMemberPath="IsSelected">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                      Click="RowCheckBox_Click"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn x:Name="ColQFileName" Binding="{Binding FileName}" Width="210" IsReadOnly="True"/>
+                                <DataGridTextColumn x:Name="ColQThreatName" Binding="{Binding ThreatName}" Width="235" IsReadOnly="True"/>
+                                <DataGridTextColumn x:Name="ColQOrigFolder" Binding="{Binding DirectoryPath}" Width="*" IsReadOnly="True"/>
+                                <DataGridTextColumn x:Name="ColQDate" Binding="{Binding QuarantinedAtDisplay}" SortMemberPath="SortDate" Width="150" IsReadOnly="True"/>
+                                <DataGridTemplateColumn x:Name="ColQExclusion" Width="96" SortMemberPath="IsExcluded">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border CornerRadius="10" Padding="8,2" HorizontalAlignment="Center">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="#334155"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding IsExcluded}" Value="True">
+                                                                <Setter Property="Background" Value="#065F46"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Text="{Binding ExclusionStatus}" FontSize="11.5" FontWeight="SemiBold" Foreground="#F8FAFC"/>
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <!-- ACTION PANEL -->
+                        <Border Grid.Row="2" Background="#162032" BorderBrush="{StaticResource BorderBrushDark}"
+                                BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,10,0,0">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                </Grid.RowDefinitions>
+
+                                <StackPanel Grid.Row="0" Orientation="Horizontal" Margin="0,0,0,10">
+                                    <CheckBox x:Name="ChkAutoExclude" Style="{StaticResource DarkCheckBox}" IsChecked="True" Margin="0,0,22,0"/>
+                                    <CheckBox x:Name="ChkPurgeOnMove" Style="{StaticResource DarkCheckBox}" IsChecked="True"/>
+                                </StackPanel>
+
+                                <WrapPanel Grid.Row="1" Orientation="Horizontal">
+                                    <Button x:Name="BtnRestore" Style="{StaticResource ModernButton}"
+                                            Background="{StaticResource AccentGreen}"
+                                            Margin="0,0,8,0" Click="BtnRestore_Click"/>
+
+                                    <Button x:Name="BtnRestoreMove" Style="{StaticResource ModernButton}"
+                                            Background="{StaticResource AccentBlue}"
+                                            Margin="0,0,8,0" Click="BtnRestoreMove_Click"/>
+
+                                    <Button x:Name="BtnAddExclusion" Style="{StaticResource ModernButton}"
+                                            Background="{StaticResource AccentPurple}"
+                                            Margin="0,0,8,0" Click="BtnAddExclusion_Click"/>
+
+                                    <Button x:Name="BtnDelete" Style="{StaticResource ModernButton}"
+                                            Background="{StaticResource AccentRed}"
+                                            Click="BtnDelete_Click"/>
+                                </WrapPanel>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </Border>
+            </TabItem>
+
+            <!-- TAB 2: EXCLUSIONS -->
+            <TabItem x:Name="TabExclusions" Header="Defender Exclusions">
+                <Border Background="{StaticResource BgPanel}" BorderBrush="{StaticResource BorderBrushDark}"
+                        BorderThickness="1" CornerRadius="0,10,10,10" Padding="12">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- EXCLUSIONS FILTER & SORT BAR -->
+                        <Grid Grid.Row="0" Margin="0,0,0,10">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" MinWidth="180"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="210"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="230"/>
+                                <ColumnDefinition Width="8"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <Grid Grid.Column="0">
+                                <TextBox x:Name="TxtExclSearch" Style="{StaticResource DarkTextBox}" Height="34"
+                                         TextChanged="TxtExclSearch_TextChanged"/>
+                                <TextBlock x:Name="TxtExclSearchPlaceholder" Text="Search..." IsHitTestVisible="False"
+                                           Foreground="#64748B" VerticalAlignment="Center" Margin="10,0,0,0" FontSize="12.5">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding Text, ElementName=TxtExclSearch}" Value="">
+                                                    <Setter Property="Visibility" Value="Visible"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </Grid>
+
+                            <ComboBox x:Name="CmbExclStatusFilter" Grid.Column="2" Style="{StaticResource DarkComboBox}"
+                                      SelectionChanged="CmbExclStatusFilter_SelectionChanged">
+                                <ComboBoxItem x:Name="ExclFilterAll" Tag="all" IsSelected="True"/>
+                                <ComboBoxItem x:Name="ExclFilterMissing" Tag="missing"/>
+                                <ComboBoxItem x:Name="ExclFilterExists" Tag="exists"/>
+                                <ComboBoxItem x:Name="ExclFilterOther" Tag="other"/>
+                            </ComboBox>
+
+                            <ComboBox x:Name="CmbExclSort" Grid.Column="4" Style="{StaticResource DarkComboBox}"
+                                      SelectionChanged="CmbExclSort_SelectionChanged">
+                                <ComboBoxItem x:Name="SortEStatusAsc" Tag="status_asc" IsSelected="True"/>
+                                <ComboBoxItem x:Name="SortEPathAsc" Tag="path_asc"/>
+                                <ComboBoxItem x:Name="SortEPathDesc" Tag="path_desc"/>
+                                <ComboBoxItem x:Name="SortETypeAsc" Tag="type_asc"/>
+                                <ComboBoxItem x:Name="SortESelDesc" Tag="sel_desc"/>
+                            </ComboBox>
+
+                            <StackPanel Grid.Column="6" Orientation="Horizontal">
+                                <Button x:Name="BtnExclSelectMissing" Style="{StaticResource ModernButton}" Margin="0,0,6,0" Click="BtnExclSelectMissing_Click"/>
+                                <Button x:Name="BtnExclSelectVisible" Style="{StaticResource ModernButton}" Margin="0,0,6,0" Click="BtnExclSelectVisible_Click"/>
+                                <Button x:Name="BtnExclClearSelection" Style="{StaticResource ModernButton}" Click="BtnExclClearSelection_Click"/>
+                            </StackPanel>
+                        </Grid>
+
+                        <!-- EXCLUSIONS GRID -->
+                        <DataGrid x:Name="GridExclusions" Grid.Row="1"
+                                  PreviewKeyDown="GridExclusions_PreviewKeyDown"
+                                  MouseDoubleClick="GridExclusions_MouseDoubleClick">
+                            <DataGrid.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem x:Name="CtxExclOpenFolder" Click="CtxExclOpenFolder_Click"/>
+                                    <MenuItem x:Name="CtxExclCopyPath" Click="CtxExclCopyPath_Click"/>
+                                    <MenuItem x:Name="CtxExclRemoveSingle" Click="CtxExclRemoveSingle_Click"/>
+                                </ContextMenu>
+                            </DataGrid.ContextMenu>
+                            <DataGrid.Columns>
+                                <DataGridTemplateColumn x:Name="ColESelect" Width="48" SortMemberPath="IsSelected">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                                                      HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                      Click="ExclRowCheckBox_Click"/>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTemplateColumn x:Name="ColEStatus" Width="120" SortMemberPath="StatusSortOrder">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border CornerRadius="10" Padding="8,2" HorizontalAlignment="Center">
+                                                <Border.Style>
+                                                    <Style TargetType="Border">
+                                                        <Setter Property="Background" Value="#334155"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding State}" Value="Exists">
+                                                                <Setter Property="Background" Value="#065F46"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding State}" Value="Missing">
+                                                                <Setter Property="Background" Value="#991B1B"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding State}" Value="DriveUnavailable">
+                                                                <Setter Property="Background" Value="#92400E"/>
+                                                            </DataTrigger>
+                                                            <DataTrigger Binding="{Binding State}" Value="Wildcard">
+                                                                <Setter Property="Background" Value="#1E40AF"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </Border.Style>
+                                                <TextBlock Text="{Binding StatusText}" FontSize="11.5" FontWeight="SemiBold" Foreground="#F8FAFC"/>
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn x:Name="ColEType" Binding="{Binding EntryType}" Width="95" IsReadOnly="True"/>
+                                <DataGridTextColumn x:Name="ColEPath" Binding="{Binding Path}" Width="*" IsReadOnly="True"/>
+                            </DataGrid.Columns>
+                        </DataGrid>
+
+                        <!-- EXCLUSIONS ACTION BAR -->
+                        <Border Grid.Row="2" Background="#162032" BorderBrush="{StaticResource BorderBrushDark}"
+                                BorderThickness="1" CornerRadius="8" Padding="12,10" Margin="0,10,0,0">
+                            <DockPanel LastChildFill="False">
+                                <WrapPanel DockPanel.Dock="Left" Orientation="Horizontal">
+                                    <Button x:Name="BtnExclAddFolder" Style="{StaticResource ModernButton}"
+                                            Background="{StaticResource AccentPurple}" Margin="0,0,8,0" Click="BtnExclAddFolder_Click"/>
+                                    <Button x:Name="BtnExclAddFile" Style="{StaticResource ModernButton}"
+                                            Background="{StaticResource AccentBlue}" Margin="0,0,8,0" Click="BtnExclAddFile_Click"/>
+                                    <Button x:Name="BtnExclCleanMissing" Style="{StaticResource ModernButton}"
+                                            Background="{StaticResource AccentAmber}" Foreground="#111827"
+                                            Margin="0,0,8,0" Click="BtnExclCleanMissing_Click"/>
+                                    <Button x:Name="BtnExclRemove" Style="{StaticResource ModernButton}"
+                                            Background="{StaticResource AccentRed}" Click="BtnExclRemove_Click"/>
+                                </WrapPanel>
+                                <TextBlock x:Name="TxtExclSummary" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                           Foreground="{StaticResource TextSecondary}" FontSize="12"/>
+                            </DockPanel>
+                        </Border>
+                    </Grid>
+                </Border>
+            </TabItem>
+        </TabControl>
+
+        <!-- OPERATION LOG -->
+        <Border Grid.Row="2" Background="#0B1120" BorderBrush="{StaticResource BorderBrushDark}"
+                BorderThickness="1" CornerRadius="8" Padding="8">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <DockPanel Grid.Row="0" Margin="2,0,2,4">
+                    <TextBlock x:Name="TxtLogTitle" FontSize="12" FontWeight="SemiBold" Foreground="{StaticResource TextSecondary}" VerticalAlignment="Center"/>
+                    <Button x:Name="BtnClearLog" DockPanel.Dock="Right" FontSize="11" Padding="8,2"
+                            Style="{StaticResource ModernButton}" Click="BtnClearLog_Click"/>
+                </DockPanel>
+                <TextBox x:Name="TxtLog" Grid.Row="1"
+                         Background="Transparent" Foreground="#CBD5E1" BorderThickness="0"
+                         IsReadOnly="True" VerticalScrollBarVisibility="Auto"
+                         TextWrapping="Wrap" FontFamily="Consolas" FontSize="12"/>
+            </Grid>
+        </Border>
+
+        <!-- STATUS & PROGRESS BAR -->
+        <Grid Grid.Row="3" Margin="0,8,0,0">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="260"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="TxtStatus" Grid.Column="0" Foreground="{StaticResource TextSecondary}"
+                       VerticalAlignment="Center" FontSize="12.5"/>
+            <ProgressBar x:Name="ProgressBar" Grid.Column="1" Height="14" Minimum="0" Maximum="100" Value="0"
+                         Background="#1F2937" Foreground="{StaticResource AccentBlue}" BorderBrush="{StaticResource BorderBrushDark}"/>
+        </Grid>
+    </Grid>
+</Window>
