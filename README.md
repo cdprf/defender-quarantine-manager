@@ -4,6 +4,8 @@ A fast, lightweight native Windows WPF desktop utility for managing **Windows De
 
 Built around official Microsoft Defender interfaces (`MpCmdRun.exe` and `Get-MpPreference` / `Add-MpPreference` / `Remove-MpPreference`) with a dark UI, instant live filtering/sorting, and built-in **English / Turkish** language switching.
 
+![Defender Quarantine Manager](assets/screenshot.png)
+
 ## Features
 
 ### Quarantine Management
